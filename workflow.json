@@ -1,0 +1,1209 @@
+{
+  "name": "workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "60c7e62f-1d1d-4738-80dd-5041a29751d1",
+      "name": "Telegram Trigger",
+      "webhookId": "00aa5424-29b7-4299-951e-93c879e9deb5",
+      "credentials": {
+        "telegramApi": {
+          "id": "xZZ2JGLw1KIWpQ1x",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "83e9f788-1057-4406-8a91-c0c7f6955bee",
+              "leftValue": "={{ $json.message.photo || $json.message.document ? 'yes' : 'no' }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "ea1a5b39-4bec-4b63-9897-008b2394afd8",
+      "name": "Photo?"
+    },
+    {
+      "parameters": {
+        "inputType": "auto"
+      },
+      "type": "@easybits/n8n-nodes-extractor.easybitsExtractor",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -16
+      ],
+      "id": "c43f10d6-7458-412a-a8fb-eb9d4e332ebc",
+      "name": "Extract a document",
+      "alwaysOutputData": false,
+      "credentials": {
+        "easybitsExtractorApi": {
+          "id": "s71g1MMtyOlnjlwz",
+          "name": "Easybits Extractor account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4822c597-1013-438c-99e7-c1113b41d97b",
+              "leftValue": "={{ $('Extract a document').item.json.data.category }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6c5f20e4-9ac9-42e9-a88f-18035140aef0",
+              "leftValue": "={{ $('Extract a document').item.json.data.category }}",
+              "rightValue": "Other",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "81cd54dc-5e0e-4b1c-a610-d042741a2b9b",
+              "leftValue": "={{ $('Extract a document').item.json.data.category }}",
+              "rightValue": "other",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        608,
+        -16
+      ],
+      "id": "40c80948-9463-44d6-af83-f3ad30856d2a",
+      "name": "Category?"
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/1eqsmLp1VFsVt-tFXOpHY10i3KFkjgvmrbFyidHFykWY",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "sheets.properties.title"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        832,
+        -16
+      ],
+      "id": "d3b8c32e-4fb4-453b-8eae-125c617c4b87",
+      "name": "Check Sheet Exists",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "16nzilIfwnMIzdnA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Please send a valid image or pdf. Other data formats are not allowed.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        144
+      ],
+      "id": "f2cc8aaf-6257-4f1a-8e61-4ead7da93b8d",
+      "name": "Request Valid Input",
+      "webhookId": "8f00351a-8cce-4c46-bf16-ea5a2378af89",
+      "credentials": {
+        "telegramApi": {
+          "id": "xZZ2JGLw1KIWpQ1x",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=❓ Category Needed \nI could not determine the category for this receipt: \n\n📍 Vendor: {{ $('Extract a document').item.json.data.vendor_name }}\n💰 Amount: €{{ $('Extract a document').item.json.data.amount_total }}\n📅 Date: {{ $('Extract a document').item.json.data.date}}\n\nPlease resend the photo.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        176
+      ],
+      "id": "3caa8f31-f81d-4500-bf08-f7f5fb75f5b1",
+      "name": "Category Invalid",
+      "webhookId": "a732982d-eda4-4b8e-86ab-22ac541fcf1f",
+      "credentials": {
+        "telegramApi": {
+          "id": "xZZ2JGLw1KIWpQ1x",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// n8n Code Node — Date enrichment + last sheet tab finder\n// Inputs expected from upstream easybits extraction node:\n//   $json.date  — transaction date string e.g. \"2026-03-02\"\n// Credentials needed: Google Sheets OAuth must already exist\n// in the workflow for the Sheets API call to work.\n// ============================================================\n\n// ── 1. CURRENT DATE (Amsterdam timezone) ────────────────────\nconst now = new Date();\n\nconst currentDate = now.toLocaleDateString('en-CA', {\n  timeZone: 'Europe/Amsterdam',   // matches GENERIC_TIMEZONE in your .env\n  year:  'numeric',\n  month: '2-digit',\n  day:   '2-digit',\n});\n// returns YYYY-MM-DD format e.g. \"2026-07-01\"\n// Convert to written month format for tab matching\nconst writtenCurrentDate = now.toLocaleDateString('en-GB', {\n  timeZone: 'Europe/Amsterdam',\n  month: 'long',\n  year:  'numeric',\n});\n// writtenDate = \"July 2026\"\n\n\n// ── 2. TRANSACTION DATE from upstream extraction ─────────────\n// easybits returns the date field as $json.date\n// Handle a few common formats in case the LLM returns\n// \"02.03.2026\" (German) or \"2026-03-02\" (ISO) or \"03/02/2026\"\nconst rawDate = $('Extract a document').first().json.data.date;\n\nfunction normaliseDate(raw) {\n  if (!raw) return null;\n\n  // Already ISO format YYYY-MM-DD\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(raw)) {\n    return raw.slice(0, 10);\n  }\n\n  // German format DD.MM.YYYY\n  if (/^\\d{2}\\.\\d{2}\\.\\d{4}/.test(raw)) {\n    const [d, m, y] = raw.split('.');\n    return `${y}-${m}-${d}`;\n  }\n\n  // US format MM/DD/YYYY\n  if (/^\\d{2}\\/\\d{2}\\/\\d{4}/.test(raw)) {\n    const [m, d, y] = raw.split('/');\n    return `${y}-${m}-${d}`;\n  }\n\n  // Fallback: let JS try to parse it\n  const parsed = new Date(raw);\n  if (!isNaN(parsed)) {\n    return parsed.toISOString().slice(0, 10);\n  }\n\n  return null; // couldn't parse\n}\n\nconst transactionDate = normaliseDate(rawDate);\n\n// ── 3. LAST TAB IN GOOGLE SHEETS ────────────────────────────\n// Your spreadsheet ID — replace with your actual Sheet ID\n// found in the URL: docs.google.com/spreadsheets/d/<ID>/edit\nconst SPREADSHEET_ID = '1eqsmLp1VFsVt-tFXOpHY10i3KFkjgvmrbFyidHFykWY';\n// Store the ID as an n8n variable under Settings → Variables\n// so you don't hardcode it here. Or replace directly with the\n// string value for the PoC.\n\nconst sheets = $input.first().json.sheets ?? [];\n\nif (sheets.length === 0) {\n  lastTab = null;\n}\n\nconst lastTab = sheets[sheets.length - 1].properties.title;\n\n// ── 4. If Current Date > Tab Date, create current tab name ──\nlet newTabName = null;\nlet NewTabFlag = false;\nif (writtenCurrentDate == lastTab) {\n  newTabName = lastTab;\n} else {\n  newTabName = writtenCurrentDate;\n  NewTabFlag = true;\n}\n\n\n// ── 5. RETURN everything as a flat object ────────────────────\n// All fields are accessible in the next node as $json.<field>\nreturn {\n  // Dates\n  current_date:           currentDate,\n  written_current_date:   writtenCurrentDate,\n  transaction_date:       transactionDate,\n  last_tab_name:          lastTab,\n  new_Tab_Name:           newTabName,\n  new_Tab_Flag:             NewTabFlag,\n  // Pass through everything from upstream so downstream\n  // nodes still have access to the full extracted receipt data\n  ...($json),\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        -16
+      ],
+      "id": "c707dd42-515b-4612-8b67-97d10d5f98c6",
+      "name": "Data Processing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "927e02fc-69cb-47fe-a83e-79d8cf4bec5f",
+              "leftValue": "={{ $json.last_tab_name }}",
+              "rightValue": "={{ $json.new_Tab_Name }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1216,
+        -16
+      ],
+      "id": "6e77eeef-2b8d-437c-abde-ab7d7598b87e",
+      "name": "New Month (Tab Exists)?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/1eqsmLp1VFsVt-tFXOpHY10i3KFkjgvmrbFyidHFykWY:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"requests\": [\n    {\n      \"addSheet\": {\n        \"properties\": {\n          \"title\": \"{{ $json.new_Tab_Name }}\"\n        }\n      }\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1424,
+        128
+      ],
+      "id": "2eb7dfbc-6333-41c4-8aad-e486faceb80b",
+      "name": "Create New Tab",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "16nzilIfwnMIzdnA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/1eqsmLp1VFsVt-tFXOpHY10i3KFkjgvmrbFyidHFykWY/values/{{ $('Data Processing').item.json.new_Tab_Name }}!A1:K1?valueInputOption=RAW",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"range\": \"{{ $('Data Processing').item.json.new_Tab_Name }}!A1:K1\",\n  \"majorDimension\": \"ROWS\",\n  \"values\": [\n    [\n      \"Transcation Date\",\n      \"Vendor\",\n      \"Category\",\n      \"Amount\",\n      \"Currency\",\n      \"Payment Method\",\n      \"Submitter\",\n      \"Submission Date\",\n      \"Receipt Number\",\n      \"Status\",\n      \"notes\"\n    ]\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1600,
+        128
+      ],
+      "id": "5d875992-5cb9-43ee-a855-125fbf792ee1",
+      "name": "Add Headers",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "16nzilIfwnMIzdnA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Extract a document').first().json.data;\n\n// Parse amounts as numbers\nlet amountTotal = Number(data.amount_total);\n// add function for currency conversion\n\nif (isNaN(amountTotal)) {\n  amountTotal = Number(String(data.total_amount).replace(/[^0-9.-]/g, '')) || 0;\n}\n\n\nlet Tab_Id = $('Data Processing').first().json.last_tab_name;\nif ( $('Data Processing').first().json.new_Tab_Flag = true ) {\n   Tab_Id = $('Data Processing').first().json.new_Tab_Name;\n} \n\nreturn {\n  json: {\n    transactionDate: data.date,\n    vendor: data.vendor_name,\n    category: data.category,\n    amount:   amountTotal,\n    currency: data.currency,\n    paymentMethod: data.payment_method,\n    submitter: 'Simon',\n    submissionDate: $('Data Processing').first().json.current_date,\n    recieptNumber: data.receipt_number,\n    status: 'PENDING',\n    notes: '',\n    metaData: {\n      sheetName: data.sheet_name,\n      sheetId: '1eqsmLp1VFsVt-tFXOpHY10i3KFkjgvmrbFyidHFykWY',\n      tabId: Tab_Id\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        -32
+      ],
+      "id": "9d08a01b-9ad5-4ffc-9f9d-c5bb5f01224a",
+      "name": "Expense Data builder"
+    },
+    {
+      "parameters": {
+        "jsCode": "const incomingReceiptNumber = $('Extract a document').first().json.data.receipt_number ?? null;\n\n// ── Get all existing receipt numbers from the sheet ──────────\n// Google Sheets returns values as a nested array [[val], [val]]\n// First row will be the header \"Receipt Number\" — skip it\nconst rawValues = $input.first().json.values ?? [];\n\nconst existingReceiptNumbers = rawValues\n  .flat()                          // flatten [[val], [val]] to [val, val]\n  .slice(1)                        // skip header row\n  .map(v => String(v).trim())      // normalise to string\n  .filter(v => v !== '');          // remove empty cells\n\n\n// ── Check for duplicate ──────────────────────────────────────\nconst isDuplicate = incomingReceiptNumber ? existingReceiptNumbers.includes(String(incomingReceiptNumber).trim())\n  : false;\n\nreturn {\n  duplicate_check: {\n    is_duplicate:           isDuplicate,\n    incoming_receipt_number: incomingReceiptNumber,\n    existing_count:          existingReceiptNumbers.length,\n    matched_value:           isDuplicate ? incomingReceiptNumber : null\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        -32
+      ],
+      "id": "aee3b1f7-8dd7-45f2-9c5c-608319aa99f5",
+      "name": "Duplicate Reciept?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/1eqsmLp1VFsVt-tFXOpHY10i3KFkjgvmrbFyidHFykWY/values/{{ $('Expense Data builder').item.json.metaData.tabId }}!A2:K2:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"range\": \"{{ $('Expense Data builder').item.json.metaData.tabId }}!A2:K2\",\n  \"majorDimension\": \"ROWS\",\n  \"values\": [\n    [\n      \"{{ $('Expense Data builder').item.json.transactionDate }}\",\n      \"{{ $('Expense Data builder').item.json.vendor }}\",\n      \"{{ $('Expense Data builder').item.json.category }}\",\n      \"{{ $('Expense Data builder').item.json.amount }}\",\n      \"{{ $('Expense Data builder').item.json.currency }}\",\n      \"{{ $('Expense Data builder').item.json.paymentMethod }}\",\n      \"{{ $('Expense Data builder').item.json.submitter }}\",\n      \"{{ $('Expense Data builder').item.json.submissionDate }}\",\n      \"{{ $('Reciept No. Generator').item.json.recieptNumber }}\",\n      \"{{ $('Expense Data builder').item.json.status }}\",\n      \"{{ $('Expense Data builder').item.json.notes }}\"\n    ]\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3232,
+        -48
+      ],
+      "id": "a8b2eecf-d70f-4498-a936-e30ea42d5963",
+      "name": "Append to Tab",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "16nzilIfwnMIzdnA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/1eqsmLp1VFsVt-tFXOpHY10i3KFkjgvmrbFyidHFykWY/values/{{ $json.metaData.tabId }}!I:I",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2048,
+        -32
+      ],
+      "id": "ec72ee7d-cfa1-4726-a6f2-901857c1a12d",
+      "name": "Get Reciept No.s",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "16nzilIfwnMIzdnA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9f092946-c54d-4ebb-86d4-746d508bdea1",
+              "leftValue": "={{ $('Duplicate Reciept?').item.json.duplicate_check.is_duplicate }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2688,
+        -32
+      ],
+      "id": "48966a12-b862-488c-ad6c-f26f127fd693",
+      "name": "Is Not Duplicate?"
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $input.first().json.duplicate_check.incoming_receipt_number;\n\n// Treat string \"null\", \"undefined\", empty string as null\nlet extractedReceiptNumber = (raw === null || raw === undefined || raw === 'null' || raw === '' || raw === 'undefined')\n  ? null\n  : raw;\n\nlet finalReceiptNumber = extractedReceiptNumber ?? `RCP-${Date.now()}`;\n\n\n$('Expense Data builder').first().json.recieptNumber = finalReceiptNumber;\n\nreturn {\n  recieptNumber: finalReceiptNumber,\n  receipt_was_generated: extractedReceiptNumber === null,\n};\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        -32
+      ],
+      "id": "d525aa41-7cd0-4c06-a480-b723af2cc34f",
+      "name": "Reciept No. Generator"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "A duplicate Receipt ID was found. Please try again.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2880,
+        144
+      ],
+      "id": "8f9257c0-d9dc-4cc9-a389-cf3071455550",
+      "name": "Duplicate Detected",
+      "webhookId": "e2e3d250-c999-4102-9d01-331c32bdd22d",
+      "credentials": {
+        "telegramApi": {
+          "id": "xZZ2JGLw1KIWpQ1x",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "=data",
+        "name": "={{ $('Reciept No. Generator').item.json.recieptNumber }}_{{ $('Data Processing').item.json.transaction_date }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $('Get FolderId').item.json.folderId }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5392,
+        -48
+      ],
+      "id": "7fb52bc2-09cd-41eb-bb92-1b4f2424b838",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ftS0oybilClwmGgP",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $('Expense Data builder').item.json.metaData.tabId }}",
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "value": "My Drive",
+            "mode": "list",
+            "cachedResultName": "My Drive",
+            "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "1qrxgmngY0etr0MGcFXylcX1flZgBCMnB",
+            "mode": "list",
+            "cachedResultName": "expenses",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1qrxgmngY0etr0MGcFXylcX1flZgBCMnB"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4416,
+        -32
+      ],
+      "id": "47464e0e-f60c-461f-9ecd-23bec5368147",
+      "name": "Search files and folders",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ftS0oybilClwmGgP",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger').item.json.message.photo[$('Telegram Trigger').item.json.message.photo.length-1].file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5200,
+        -48
+      ],
+      "id": "39e0721b-21d2-4136-94d9-ce8bd6dda0ec",
+      "name": "Get Photo",
+      "webhookId": "8c0891c3-1aa5-4d21-8178-382076a57922",
+      "credentials": {
+        "telegramApi": {
+          "id": "xZZ2JGLw1KIWpQ1x",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "20bea7b8-4749-49fe-baac-a7a30e3adf08",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4624,
+        -32
+      ],
+      "id": "ba9fc4ee-ec49-4a33-a464-3291c02b214d",
+      "name": "Folder Exists?"
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $('Expense Data builder').item.json.metaData.tabId }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1qrxgmngY0etr0MGcFXylcX1flZgBCMnB",
+          "mode": "list",
+          "cachedResultName": "expenses",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1qrxgmngY0etr0MGcFXylcX1flZgBCMnB"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4800,
+        80
+      ],
+      "id": "1c14480a-5768-468c-9732-735c546085cf",
+      "name": "Create folder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ftS0oybilClwmGgP",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let parentFolderId =  null;\nlet folderId = null;\n\nif( $('Search files and folders').first().json.id != null){\n  folderId = $('Folder Exists?').first().json.id;\n} else {\n  folderId = $('Create folder').first().json.id;\n}\n\nreturn {folderId};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4976,
+        -48
+      ],
+      "id": "502a8110-e91b-4333-90ad-6f58e9191b0e",
+      "name": "Get FolderId"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Insert Successful in Google Drive!  ",
+        "replyMarkup": "forceReply",
+        "forceReply": {},
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5600,
+        -48
+      ],
+      "id": "02049aee-52ef-44cc-b8d6-7613d9ef4b1b",
+      "name": "Confirmation Folder Upload",
+      "webhookId": "7f6ba43a-3b5e-4dac-bde4-e71de769a739",
+      "credentials": {
+        "telegramApi": {
+          "id": "xZZ2JGLw1KIWpQ1x",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=🚀 Insert Successful! \n\nDetails of Insert: \n📅 Transaction Date: {{ $('Expense Data builder').item.json.transactionDate }}\n🧑‍💼 Vendor: {{ $('Expense Data builder').item.json.vendor }}\n🚕 Category: {{ $('Expense Data builder').item.json.category }}\n💶 Amount: {{ $('Expense Data builder').item.json.amount }}\n💱 Currency: {{ $('Expense Data builder').item.json.currency }}\n💳 Payment Method: {{ $('Expense Data builder').item.json.paymentMethod }}\n👤 Submitter: {{ $('Expense Data builder').item.json.submitter }}\n📅 Submission Date: {{ $('Expense Data builder').item.json.submissionDate }}\n🧾 Reciept Number: {{ $('Expense Data builder').item.json.recieptNumber }}\n🔄 Status: {{ $('Expense Data builder').item.json.status }}\n📝 Notes: {{ $('Expense Data builder').item.json.note }}\n\nWould you like to leave a note, here, after this message❓ \n{{$execution.resumeFormUrl}}",
+        "replyMarkup": "forceReply",
+        "forceReply": {},
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        -48
+      ],
+      "id": "3632633f-ac28-4734-9b8e-c48cf1a6b539",
+      "name": "Confirmation Insert Sheets",
+      "webhookId": "7f6ba43a-3b5e-4dac-bde4-e71de769a739",
+      "credentials": {
+        "telegramApi": {
+          "id": "xZZ2JGLw1KIWpQ1x",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Upload Picture / Document to google Drive\n1. Checks if folder exists\n2. If Folder exists not, create it, then upload photo.",
+        "height": 528,
+        "width": 1440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4368,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "63d805e0-8ed3-4fc6-b4c3-e06d91b79a4a",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Add Expense to Sheets\n 1. Add expense and then confirm in Telegram.\n 2. Ask and create form for notes.\n 3. Append notes if added.",
+        "height": 528,
+        "width": 1056,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3168,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "4cf67eeb-6e99-4ce2-8fd1-2c82aa488924",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Duplicate Detector\n1. Check if duplicate receipt Id exists.\n2. If no Receipt Id exists, create one.",
+        "height": 528,
+        "width": 1024,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2000,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "600bd931-a323-40e8-9eb0-280131613f1c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Check & Create Tabs in Google Sheets\nCreate tab for current month if not existant.",
+        "height": 528,
+        "width": 560,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1152,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "fc02eb2d-e23f-4a33-8837-10e66c1a3663",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "##  Check Sheet exist, Valid Reason, Processing\n",
+        "height": 528,
+        "width": 544,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        576,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "e135f195-b0a5-458d-a82c-b8e7bcd12251",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Recieve and Validate\n1. Recieve photo or document via Telegram.\n2. Check if its a photo or document.\n3. Processes fields via easybit.",
+        "height": 528,
+        "width": 608,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -64,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "3fe61f34-0e84-4cc3-ab13-c985ca5bd549",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Expense Notes",
+        "formDescription": "Add notes for your expense submission",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "limitWaitTime": true,
+        "resumeAmount": 30,
+        "resumeUnit": "seconds",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3648,
+        -48
+      ],
+      "id": "224163ed-f143-4183-9318-a85751de6a68",
+      "name": "wait",
+      "webhookId": "c1de2c9d-877d-45f5-b989-4af337799548",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the updated range string from the Append node output\n// e.g. \"June 2026!A5:K5\"\nconst updatedRange = $('Append to Tab').first().json.updates.updatedRange ?? '';\n\n// Extract row number from the range string\n// Split on \"A\" then take the number before the colon\nconst rowNumber = parseInt(updatedRange.split('!A')[1]?.split(':')[0] ?? '0');\n\nlet status = '';\n\nif ($input.first().json.Notes != null && $input.first().json.Notes != '' ){\n  status = 'PENDING - NOTES ADDED';\n} else {\n  status = 'PENDING - NO NOTES';\n}\n\nreturn {\n  ...$json,\n  status: status,\n  sheet_row_number: rowNumber,\n  updated_range:    updatedRange,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        -48
+      ],
+      "id": "d54b2f9f-142a-410c-ae5d-c8b6cbeaae23",
+      "name": "Process Note"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Append to Tab').item.json.spreadsheetId }}/values/{{ $('Expense Data builder').first().json.metaData.tabId }}!J{{ $json.sheet_row_number }}:K{{ $json.sheet_row_number }}?valueInputOption=RAW",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"range\": \"{{ $('Expense Data builder').first().json.metaData.tabId }}!J{{ $json.sheet_row_number }}:K{{ $json.sheet_row_number }}\",\n  \"majorDimension\": \"ROWS\",\n  \"values\": [\n    [\n      \"{{ $json.status }}\",\n      \"{{ $('wait').item.json.Notes }}\"\n    ]\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4048,
+        -48
+      ],
+      "id": "8adce4a9-154c-43c2-b826-6b0d75766b47",
+      "name": "PUT - NOTES & STATUS",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "16nzilIfwnMIzdnA",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Photo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Photo?": {
+      "main": [
+        [
+          {
+            "node": "Extract a document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Request Valid Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract a document": {
+      "main": [
+        [
+          {
+            "node": "Category?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Category?": {
+      "main": [
+        [
+          {
+            "node": "Check Sheet Exists",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Category Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Valid Input": {
+      "main": [
+        []
+      ]
+    },
+    "Category Invalid": {
+      "main": [
+        []
+      ]
+    },
+    "Check Sheet Exists": {
+      "main": [
+        [
+          {
+            "node": "Data Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Processing": {
+      "main": [
+        [
+          {
+            "node": "New Month (Tab Exists)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Month (Tab Exists)?": {
+      "main": [
+        [
+          {
+            "node": "Expense Data builder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create New Tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Tab": {
+      "main": [
+        [
+          {
+            "node": "Add Headers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Headers": {
+      "main": [
+        [
+          {
+            "node": "Expense Data builder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expense Data builder": {
+      "main": [
+        [
+          {
+            "node": "Get Reciept No.s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Tab": {
+      "main": [
+        [
+          {
+            "node": "Confirmation Insert Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reciept No.s": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Reciept?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Reciept?": {
+      "main": [
+        [
+          {
+            "node": "Reciept No. Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Not Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Append to Tab",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Duplicate Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reciept No. Generator": {
+      "main": [
+        [
+          {
+            "node": "Is Not Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Confirmation Folder Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Detected": {
+      "main": [
+        []
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Folder Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Photo": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folder Exists?": {
+      "main": [
+        [
+          {
+            "node": "Get FolderId",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create folder": {
+      "main": [
+        [
+          {
+            "node": "Get FolderId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get FolderId": {
+      "main": [
+        [
+          {
+            "node": "Get Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation Insert Sheets": {
+      "main": [
+        [
+          {
+            "node": "wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation Folder Upload": {
+      "main": [
+        []
+      ]
+    },
+    "wait": {
+      "main": [
+        [
+          {
+            "node": "Process Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Note": {
+      "main": [
+        [
+          {
+            "node": "PUT - NOTES & STATUS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PUT - NOTES & STATUS": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "c063b05c-a35d-4c2e-aef0-726b250fefbf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8c89102aa19181c5e5c2e50efc1a392e2416116b43a9c9f1dee3ac0bce2d9c7c"
+  },
+  "nodeGroups": [],
+  "id": "dJyhscwnFKDsQ2sq",
+  "tags": []
+}

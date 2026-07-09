@@ -4,9 +4,6 @@ services:
   n8n:
     image: n8nio/n8n:latest
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
       N8N_HOST: ${N8N_HOST}
       N8N_PROTOCOL: https
